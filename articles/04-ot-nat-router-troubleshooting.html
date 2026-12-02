@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OT NAT router troubleshooting</title>
+<meta name="description" content="Trace address translation, the return path, and application connectivity before changing a router configuration.">
+</head>
+<body>
+<article>
+<p class="kind">OT troubleshooting</p>
+<h1>OT NAT router troubleshooting</h1>
+<p class="lede">Trace address translation, the return path, and application connectivity before changing a router configuration.</p>
+<h2>When the router responds but the application fails</h2>
+<p>On a fictional training bench, a supervisory workstation can ping the NAT router while the HMI data stays stale. The router's management address and the translated address for the machine are different test targets. Identify the address the HMI actually uses and trace a request and its reply.</p>
+<h2>Separate the three checks</h2>
+<ol>
+<li><strong>Translation.</strong> Compare the HMI endpoint, the approved mapping, and the destination on the machine side. Use the router's translation statistics and check that the destination and mapping match the design. On an Allen-Bradley 1783-NATR, the vendor documents counters for forwarded, translated, and dropped packets. <a href="#rockwell">[1]</a></li>
+<li><strong>Return path.</strong> Determine how the machine sends replies to the supervisory side. Compare the host route and gateway with the approved network design. The correct next hop depends on the deployment topology. An ICMP reply from the router does not prove that the machine can return application traffic.</li>
+<li><strong>Application.</strong> On the authorized training network, verify that the source is publishing current values, then compare a read from the supervisory side. If the mapped address responds but the application fails, investigate the listener, routing, policy, and application configuration before proposing a change.</li>
+</ol>
+<h2>When an approved change appears to have no effect</h2>
+<p>Compare the running values with the intended configuration and check the manual for the device and firmware. For the 1783-NATR, Rockwell documents a reset requirement following changes to Public or Private port configuration. A reset interrupts connections, so coordinate it with the equipment owner and the approved maintenance window. Keep a recoverable configuration and verify the links and application readings afterward. <a href="#reset">[2]</a></p>
+<h2>Make the verification repeatable</h2>
+<p>Record the intended source and destination roles, active mapping, timestamp, and the before-and-after application result. Confirm the HMI sees a fresh value with good data quality and detects stale data when the training publisher stops. Treat the translation and access policy as distinct parts of the design, and verify that permitted and restricted paths behave as documented. <a href="#nist">[3]</a></p>
+<p>See the <a href="/case-studies/ot-network-translated-path">worked training case</a> for a fictional translated-address example.</p>
+<h2>References</h2>
+<ol class="sources">
+<li id="rockwell">Rockwell Automation (2024). <a href="https://literature.rockwellautomation.com/idc/groups/literature/documents/pc/1783-pc017_-en-p.pdf#page=6">Configurable NAT Router Product Information, 1783-PC017</a>.</li>
+<li id="reset">Rockwell Automation (2015). <a href="https://literature.rockwellautomation.com/idc/groups/literature/documents/um/1783-um008_-en-p.pdf#page=21">Configurable NAT Router User Manual, 1783-UM008</a>.</li>
+<li id="nist">Stouffer, K., et al. (2023). <a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final">Guide to Operational Technology (OT) Security, NIST SP 800-82 Rev. 3</a>.</li>
+</ol>
+</article>
+</body>
+</html>

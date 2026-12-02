@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to read a PLC ladder rung | Industrial Automation Field Notes</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#17243b;font:1.05rem/1.66 system-ui,sans-serif}header{background:#10263b;color:white}header div,main{max-width:54rem;margin:auto;padding:1rem clamp(1rem,5vw,2.5rem)}header a{color:#fff;font-weight:700}main{background:white;margin:clamp(.5rem,3vw,2rem) auto;border:1px solid #cbd5e1;border-radius:.7rem;padding-bottom:2rem}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12;margin:.25rem 0 1rem}h2{line-height:1.25;margin:2rem 0 .75rem}.kind{color:#21644f;font-weight:700}.lede{font-size:1.15rem;color:#374862}a{color:#075c54;text-underline-offset:.15em}a:focus-visible,input:focus-visible{outline:3px solid #0e7490;outline-offset:3px}fieldset,pre{border:1px solid #98adbe;border-radius:.5rem;padding:1rem;background:#f4f8fb}label{display:block;padding:.3rem 0}input{width:1.15rem;height:1.15rem;vertical-align:middle;accent-color:#12644f}pre,.table{overflow-x:auto}pre{font-size:.9rem}output{display:block;padding:.65rem;margin:.65rem 0 0;background:#e0ecef;color:#173550;font-weight:700}output[data-active=true]{background:#dcfce7;color:#14532d}table{border-collapse:collapse;width:100%}th,td{padding:.45rem .6rem;text-align:left;border-bottom:1px solid #cbd5e1}code{overflow-wrap:anywhere}caption{text-align:left;font-weight:700;margin-bottom:.4rem}.sources li{margin-bottom:.65rem}</style>
+</head>
+<body>
+<header><div><a href="https://industrialautomationfieldsnotes.com/">Industrial Automation Field Notes</a></div></header>
+<main><article>
+<p class="kind">PLC fundamentals · Tutorial · Version 1.0</p>
+<h1>How to read a PLC ladder rung</h1>
+<p class="lede">Follow a rung from left to right, read the conditions, and predict when the output bit turns on. Then check your prediction using a live browser simulation.</p>
+<h2>What a rung represents</h2>
+<p>A programmable logic controller (PLC) executes logic to read conditions and update values. Ladder Diagram (LD) is one of the programming languages specified in IEC 61131-3. The horizontal rows between the ladder rails are called <em>rungs</em>. In the simple Rockwell Logix example below, each instruction takes a true or false condition from the left and passes a condition to the right. <a href="#ref-iec">[1]</a> <a href="#ref-rockwell">[2]</a></p>
+<ul>
+<li><strong>XIC (Examine if Closed)</strong> passes a true condition when its incoming condition is true and the addressed bit is 1.</li>
+<li><strong>XIO (Examine if Open)</strong> passes a true condition when its incoming condition is true and the addressed bit is 0.</li>
+<li><strong>OTE (Output Energize)</strong> writes 1 to its addressed bit when the incoming condition is true and writes 0 when false, each time the instruction runs. <a href="#ref-bits">[3]</a></li>
+</ul>
+<p>XIC and XIO read the <em>program tag</em>. To reason from a physical switch, first check how the wiring, input module and tag mapping translate switch position into a 0 or 1.</p>
+<h2>Try a rung</h2>
+<p>A virtual lamp turns on when <code>Request</code> is 1 and <code>Inhibit</code> is 0. Both instructions are in series, so both checks must pass. This browser simulation uses synthetic values and a virtual output bit. It updates after each input change.</p>
+<pre class="rung-path" aria-label="Ladder diagram with XIC Request, XIO Inhibit, and OTE Lamp">    Request     Inhibit      Lamp
+|----<span class="rung-contact" id="xic-contact">[ ]</span>----------<span class="rung-contact" id="xio-contact">[/]</span>--------<span class="rung-contact" id="ote-contact">( )</span>----|
+      XIC          XIO        OTE</pre>
+<fieldset>
+<legend>Simulated inputs</legend>
+<label><input type="checkbox" id="request"> Request = 1</label>
+<label><input type="checkbox" id="inhibit"> Inhibit = 1</label>
+<output id="trace" for="request inhibit" aria-live="polite">After XIC: 0 · After XIO: 0 · Lamp: OFF (0)</output>
+<noscript><p>Use the truth table below to work through the four combinations.</p></noscript>
+</fieldset>
+<p>Set <code>Request</code> to 1 with <code>Inhibit</code> clear. Then set <code>Inhibit</code> to 1. The XIC path stays true and the XIO path becomes false, so the lamp turns off. Clear <code>Request</code> and see how a false incoming condition blocks XIO even when its own bit is 0.</p>
+<div class="table"><table>
+<caption>Expected output for all input combinations</caption>
+<thead><tr><th scope="col">Request</th><th scope="col">Inhibit</th><th scope="col">Lamp</th></tr></thead>
+<tbody><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></tbody>
+</table></div>
+<h2>Practice</h2>
+<p>Two request switches should each be able to turn on the lamp. Put their XIC instructions on parallel branches, then place XIO <code>Inhibit</code> after the branches join. The resulting logic is <code>(RequestA OR RequestB) AND NOT Inhibit</code>. Test your reasoning with the companion <a href="verifying-a-plc-rung.html">technical note and eight-case test matrix</a>. <a href="#ref-rockwell">[2]</a></p>
+<h2>References and further reading</h2>
+<ol class="sources">
+<li id="ref-iec">International Electrotechnical Commission. <a href="https://webstore.iec.ch/en/publication/68533">IEC 61131-3:2025, <cite>Programmable controllers — Part 3: Programming languages</cite></a>, edition 4.0. See the official catalog entry for the language scope.</li>
+<li id="ref-rockwell">Rockwell Automation. <a href="https://literature.rockwellautomation.com/idc/groups/literature/documents/pm/1756-pm008_-en-p.pdf#page=13"><cite>Logix 5000 Controllers Ladder Diagram Programming Manual</cite>, publication 1756-PM008, “Program ladder diagram.”</a> Read the rung and branch examples, then move on to the chapter’s guidance on larger rungs.</li>
+<li id="ref-bits">Rockwell Automation. <cite>Studio 5000 Logix Designer</cite> instruction help for <a href="https://www.rockwellautomation.com/en-us/docs/studio-5000-logix-designer/39-00/contents-ditamap/instruction-set/bit-instructions1/examine-if-closed--xic-1.html">XIC</a>, <a href="https://www.rockwellautomation.com/en-us/docs/studio-5000-logix-designer/39-00/contents-ditamap/instruction-set/bit-instructions1/examine-if-open--xio-1.html">XIO</a> and <a href="https://www.rockwellautomation.com/en-id/docs/studio-5000-logix-designer/39-00/contents-ditamap/instruction-set/bit-instructions1/output-energize--ote-11.html">OTE</a>. Compare their rung-in and rung-out behavior.</li>
+</ol>
+<script>
+const request = document.getElementById("request");
+const inhibit = document.getElementById("inhibit");
+const trace = document.getElementById("trace");
+const xicContact = document.getElementById("xic-contact");
+const xioContact = document.getElementById("xio-contact");
+const oteContact = document.getElementById("ote-contact");
+
+function updateRung() {
+  const afterXic = request.checked;
+  const afterXio = afterXic && !inhibit.checked;
+  const lampState = afterXio ? "ON (1)" : "OFF (0)";
+  trace.textContent = `After XIC: ${Number(afterXic)} · After XIO: ${Number(afterXio)} · Lamp: ${lampState}`;
+  trace.dataset.active = String(afterXio);
+  xicContact.dataset.active = String(afterXic);
+  xioContact.dataset.active = String(afterXio);
+  oteContact.dataset.active = String(afterXio);
+}
+
+request.addEventListener("change", updateRung);
+inhibit.addEventListener("change", updateRung);
+window.addEventListener("pageshow", updateRung);
+updateRung();
+</script>
+</article></main>
+</body>
+</html>

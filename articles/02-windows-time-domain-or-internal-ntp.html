@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synchronizing a Windows HMI to an internal time source | Industrial Automation Field Notes</title>
+<meta name="description" content="Restore domain time or configure an approved workgroup peer and verify the result.">
+<link rel="stylesheet" href="field-notes.css">
+</head>
+<body>
+<header><div><a href="https://industrialautomationfieldsnotes.com/">Industrial Automation Field Notes</a></div></header>
+<main><article>
+<p class="kind">OT troubleshooting · Article 2 · Draft v1.0</p>
+<h1>Synchronizing a Windows HMI to an internal time source</h1>
+<p class="lede">Use the Active Directory time hierarchy for a domain-joined endpoint and an approved manual peer list for a workgroup endpoint. Then verify that Windows actually synchronized.</p>
+<h2>Confirm the endpoint and its current source</h2>
+<p>Use an elevated PowerShell or Command Prompt on the HMI or engineering PC. <code>Local CMOS Clock</code>, a stopped Windows Time service, and “no time data was available” are starting clues. Capture service state and effective settings before changing them. <a href="#tools">[1]</a> <a href="#errors">[3]</a></p>
+<pre><code>sc.exe query w32time
+w32tm /query /source
+w32tm /query /status
+w32tm /query /configuration</code></pre>
+<p>If the service should be running under the site baseline and is stopped, use <code>net start w32time</code> under the approved procedure. If it is disabled or managed by policy, resolve that with the endpoint owner first. Verify domain membership and check whether configuration values come from Group Policy or local settings.</p>
+<h2>Domain-joined endpoint</h2>
+<p>Most domain members use the <code>NT5DS</code> time client to discover a suitable domain controller through the hierarchy. If the approved baseline calls for hierarchy and a local setting overrides it, restore hierarchy under the approved change procedure. Have the domain owner fix an overriding policy at its source. <a href="#tools">[1]</a> <a href="#hierarchy">[2]</a></p>
+<pre><code>w32tm /config /syncfromflags:domhier /update
+net stop w32time
+net start w32time
+w32tm /resync /rediscover</code></pre>
+<h2>Workgroup or isolated endpoint</h2>
+<p>Use the internal NTP peers approved for the endpoint. This single-peer example uses a fictional hostname. The <code>0x8</code> flag requests NTP client mode. For a multi-peer design, see Microsoft's guidance on peer count and fallback behavior. <a href="#tools">[1]</a></p>
+<pre><code>w32tm /config /manualpeerlist:"time-a.example.test,0x8" /syncfromflags:manual /update
+w32tm /resync /rediscover</code></pre>
+<p><code>/update</code> tells the running service to apply the configuration. If the approved procedure requires a service restart, restart it and verify again. For managed virtual machines, check that the active time provider matches the design.</p>
+<h2>Verify actual synchronization</h2>
+<pre><code>w32tm /query /source
+w32tm /query /status
+w32tm /stripchart /computer:time-a.example.test /dataonly /samples:10</code></pre>
+<p>Probe the selected peer by substituting its approved hostname. Check that the service reports an expected source and a recent successful synchronization, then check again after a normal polling interval. Compare the observed offset with the site's tolerance. A responding stripchart peer confirms the probe path. The actual Windows Time client uses a different UDP source port, so service status is needed to confirm synchronization. <a href="#tools">[1]</a></p>
+<h2>When no time data is available</h2>
+<ol><li>Verify the hostname resolves to the expected address and the endpoint can route to it.</li><li>Ask the OT network owner to check the Windows Time client and server path for UDP 123. ICMP reachability alone cannot establish that the NTP exchange succeeds.</li><li>Ask the time service owner to confirm that the selected peer is serving valid time and that the upstream hierarchy is healthy. If Kerberos logins still fail, record the symptoms separately for the identity team.</li></ol>
+<p>Keep the before and after source, effective configuration, last successful sync, offset samples and observation time. For prerequisites and cross-system evidence, see <a href="time-synchronization-in-automation.html">Article 1</a>. <a href="#errors">[3]</a> <a href="#nist2">[4]</a></p>
+<h2>References</h2>
+<ol class="sources"><li id="tools">Microsoft (2025). <a href="https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/Windows-Time-Service-Tools-and-Settings">Windows Time service tools and settings</a>.</li>
+<li id="hierarchy">Microsoft (2025). <a href="https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/How-the-Windows-Time-Service-Works">How the Windows Time Service works</a>.</li>
+<li id="errors">Microsoft. <a href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/error-message-run-w32tm-resync-no-time-data-available">Troubleshooting “no time data was available”</a>.</li>
+<li id="nist2">Stouffer, K., et al. (2023). <a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final">Guide to Operational Technology (OT) Security, NIST SP 800-82 Rev. 3</a>, § 6.2.12.</li></ol>
+</article></main>
+</body>
+</html>

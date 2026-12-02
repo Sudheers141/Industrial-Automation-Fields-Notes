@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UltraVNC setup and troubleshooting</title>
+<meta name="description" content="Isolate why an authorized UltraVNC session times out across a managed OT network.">
+</head>
+<body>
+<article>
+<p class="kind">OT troubleshooting</p>
+<h1>UltraVNC setup and troubleshooting</h1>
+<p class="lede">Isolate why an authorized UltraVNC session times out across a managed OT network.</p>
+<h2>When ping works but the viewer times out</h2>
+<p>The workstation can reach an address over ICMP, but an approved UltraVNC session still times out. A ping reply says little about the VNC listener, its TCP path, or its authentication. Start with the configured endpoint and work from the server outward. The observations below describe a fictional training bench.</p>
+<h2>Check the server before the network</h2>
+<ol>
+<li>Confirm the workstation is using the approved hostname, transport, and port for the service. Compare with the deployed configuration and the vendor's guide. Account for any translated address used on the supervisory side.</li>
+<li>At the target console, confirm the installed UltraVNC service is running and listening on the interface specified in the approved configuration. Use the configured port. The standard viewer commonly uses TCP 5900. <a href="#uvnc">[1]</a></li>
+<li>Test the listener locally. If it responds, compare the result with a single TCP probe from the approved workstation. Local success establishes listener reachability from the test location. It leaves network policy, authentication, and encryption to verify separately. <a href="#test">[2]</a></li>
+</ol>
+<p>Example probe from the authorized workstation. Replace the fictional hostname with an approved training endpoint.</p>
+<pre><code>Test-NetConnection hmi-lab.example.test -Port 5900</code></pre>
+<h2>Interpret the result</h2>
+<div class="table"><table><thead><tr><th scope="col">Observation</th><th scope="col">Next check</th></tr></thead><tbody>
+<tr><td>Local probe fails</td><td>Confirm the service status, port and interface binding at the console.</td></tr>
+<tr><td>Local probe works, remote TCP times out</td><td>Verify the target address and route. Ask the OT network owner to compare the approved access path with endpoint and network policy logs.</td></tr>
+<tr><td>Remote TCP succeeds, viewer rejects the session</td><td>Check the server log and verify the viewer and server have compatible authentication and encryption settings. Test with the assigned role.</td></tr>
+</tbody></table></div>
+<h2>Verify and document</h2>
+<p>From the approved workstation, repeat the connection and confirm that the assigned role has only the intended access. For example, verify that a view-only training account can see the HMI and cannot control it. Record the endpoint role, service state, test location, timestamp, and result. Escalate policy or service changes to the responsible owner through the site's change procedure. <a href="#nist">[3]</a></p>
+<p>When access uses a translated address, see <a href="/posts/ot-nat-router-troubleshooting">Article 4 on diagnosing OT NAT</a>.</p>
+<h2>References</h2>
+<ol class="sources">
+<li id="uvnc">UltraVNC Team. <a href="https://uvnc.com/docs/ultravnc-server/49-ultravnc-server-configuration.html">UltraVNC Server Configuration</a>.</li>
+<li id="test">Microsoft. <a href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection">Test-NetConnection</a>.</li>
+<li id="nist">Stouffer, K., et al. (2023). <a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final">Guide to Operational Technology (OT) Security, NIST SP 800-82 Rev. 3</a>.</li>
+</ol>
+</article>
+</body>
+</html>

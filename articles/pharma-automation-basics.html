@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Industrial automation in pharmaceutical manufacturing | Industrial Automation Field Notes</title>
+<link rel="stylesheet" href="field-notes.css">
+</head>
+<body>
+<header><div><a href="https://industrialautomationfieldsnotes.com/">Industrial Automation Field Notes</a></div></header>
+<main><article>
+<p class="kind">Pharma automation fundamentals</p>
+<h1>Industrial automation in pharmaceutical manufacturing</h1>
+<p class="lede">Follow a measurement from a sensor through a controller to the operator screen and the record used to review what happened.</p>
+<h2>How the pieces fit together</h2>
+<fieldset class="signal-path">
+<legend>Follow one level reading</legend>
+<div class="signal-parts">
+<button type="button" aria-pressed="true" data-reading="The sensor measures the water level. In this example, the input delivers a valid reading of 65%.">Sensor</button>
+<button type="button" aria-pressed="false" data-reading="The controller reads 65% and checks the value against the conditions in its control logic.">Controller</button>
+<button type="button" aria-pressed="false" data-reading="The HMI displays 65% and lets the operator see the equipment status alongside the reading.">HMI</button>
+<button type="button" aria-pressed="false" data-reading="A historian can store the 65% reading and the time associated with it so the engineer can compare it with later readings.">Historian</button>
+</div>
+<output aria-live="polite">The sensor measures the water level. In this example, the input delivers a valid reading of 65%.</output>
+</fieldset>
+<script>
+const path = document.querySelector(".signal-path");
+const parts = [...path.querySelectorAll("button")];
+const reading = path.querySelector("output");
+for (const part of parts) {
+  part.addEventListener("click", () => {
+    for (const other of parts) other.setAttribute("aria-pressed", String(other === part));
+    reading.textContent = part.dataset.reading;
+  });
+}
+</script>
+<div class="table"><table><thead><tr><th scope="col">Component</th><th scope="col">Role</th></tr></thead><tbody>
+<tr><th scope="row">Sensor and input</th><td>A sensor measures a process condition. The input module or a device interface delivers the value and, where available, its quality status.</td></tr>
+<tr><th scope="row">PLC or DCS</th><td>A programmable logic controller or distributed control system applies logic, runs sequences or controls a process variable. It sends commands through outputs or equipment interfaces.</td></tr>
+<tr><th scope="row">HMI and SCADA</th><td>A human-machine interface displays equipment status and accepts permitted operator commands. A supervisory control and data acquisition system can monitor and coordinate multiple assets.</td></tr>
+<tr><th scope="row">Historian and batch systems</th><td>A historian can store process values for trending. A batch system can manage recipe execution and associate events with a run. The approved design determines which system maintains the required record.</td></tr>
+</tbody></table></div>
+<h2>A training example</h2>
+<p>Imagine a water-only bench skid. The operator requests a transfer on the HMI. The PLC evaluates the request and the destination-ready condition before commanding a virtual pump. The HMI shows the command and the feedback as separate values. If the feedback stays off, the operator can tell that the command was issued but the equipment has yet to confirm it. A trend or event record can help reconstruct the sequence if each step is recorded with consistent timestamps.</p>
+<p>In a batch application, the recipe can specify the order of operations while the equipment logic controls how each operation runs. ISA-88 gives teams common models and terminology for describing that relationship. <a href="#isa">[1]</a></p>
+<h2>What makes the pharma context different</h2>
+<p>Start with the equipment's intended use. Identify the conditions the controls must enforce, the records the process requires and who can change critical settings. U.S. drug CGMP rules address routine checks of automated equipment and controls over computerized records, as well as written production and process-control procedures and documentation of deviations. Evaluate electronic-record and signature scope against the applicable predicate rules and how the records are used. <a href="#cfr">[2]</a> <a href="#part11">[3]</a></p>
+<p>Turn the requirements into observable tests. For this example, test a valid request, a request with the destination unavailable, and a command with missing feedback. Define the expected behavior and evidence before running each test. FDA's process validation guidance describes how process design, qualification and continued verification fit into the broader manufacturing lifecycle. <a href="#pv">[4]</a></p>
+<h2>Continue learning</h2>
+<ul><li><a href="plc-ladder-rung-basics.html">How to read a PLC ladder rung</a> shows how a request and an inhibit become Boolean logic.</li><li><a href="verifying-a-plc-rung.html">Verifying a PLC rung with a truth table</a> shows how to derive tests from a written requirement.</li><li><a href="time-synchronization-in-automation.html">Time synchronization in automation systems</a> explains how to reconcile timestamps across systems.</li></ul>
+<h2>References</h2>
+<ol class="sources">
+<li id="isa">International Society of Automation. <a href="https://www.isa.org/standards-and-publications/isa-standards/isa-88-standards">ISA-88 series, including Batch Control Part 1, Models and Terminology</a>.</li>
+<li id="cfr">U.S. Electronic Code of Federal Regulations. <a href="https://www.ecfr.gov/current/title-21/chapter-I/subchapter-C/part-211/subpart-D/section-211.68">21 CFR § 211.68</a> and <a href="https://www.ecfr.gov/current/title-21/chapter-I/subchapter-C/part-211/subpart-F/section-211.100">21 CFR § 211.100</a>.</li>
+<li id="part11">FDA. <a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/part-11-electronic-records-electronic-signatures-scope-and-application">Part 11, Electronic Records and Electronic Signatures — Scope and Application</a>, 2003.</li>
+<li id="pv">FDA. <a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/process-validation-general-principles-and-practices">Process Validation — General Principles and Practices</a>, 2011.</li>
+</ol>
+</article></main>
+</body>
+</html>

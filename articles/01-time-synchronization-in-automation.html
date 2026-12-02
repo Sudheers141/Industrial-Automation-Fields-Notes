@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time synchronization in automation systems | Industrial Automation Field Notes</title>
+<meta name="description" content="Diagnose timestamp disagreements across HMIs, controllers and historians.">
+<link rel="stylesheet" href="field-notes.css">
+</head>
+<body>
+<header><div><a href="https://industrialautomationfieldsnotes.com/">Industrial Automation Field Notes</a></div></header>
+<main><article>
+<p class="kind">OT troubleshooting · Article 1 · Draft v1.0</p>
+<h1>Time synchronization in automation systems</h1>
+<p class="lede">When an alarm, an HMI event and a historian trend tell different stories about the same moment, check which device assigned each timestamp before you change a clock.</p>
+<h2>Recognize the symptoms</h2>
+<p>Clocks on Windows HMIs, controllers, servers and other OT devices can disagree. Symptoms include alarms and batch records that appear out of order, shifted trends, scheduled tasks running at unexpected times and intermittent domain authentication failures. Time synchronization supports event correlation and authentication. <a href="#nist">[1]</a> <a href="#ms-hierarchy">[2]</a></p>
+<h2>Diagnose the disagreement</h2>
+<ol>
+<li>Record the affected devices and how much they disagree. Compare one identifiable event across systems and convert displayed times to a common basis such as UTC. Identify the timestamp owner for each record, such as the controller, collector or application. Use the documented tolerance for that application and the applicable authentication policy.</li>
+<li>Check the time zone and daylight saving settings. A whole-hour display offset can indicate a conversion problem even when the clocks agree. Check whether the application retranslates stored timestamps for display.</li>
+<li>On affected Windows nodes, capture the service state, active source, last successful sync and effective configuration. Run these commands from an elevated Command Prompt or PowerShell. <a href="#ms-tools">[3]</a></li>
+</ol>
+<pre><code>sc.exe query w32time
+w32tm /tz
+w32tm /query /source
+w32tm /query /status
+w32tm /query /configuration</code></pre>
+<p>If W32Time is stopped and the endpoint is intended to use it, start it under the approved endpoint procedure with <code>net start w32time</code>. Check that the source matches the approved design. Domain members usually follow the Active Directory hierarchy. Isolated workgroup endpoints generally use a designated internal peer. On virtual machines, confirm which guest or host time provider is intended to govern the clock.</p>
+<h2>Measure the offset</h2>
+<p>Confirm DNS resolution. <code>ping</code> and <code>tracert</code> can help investigate connectivity where permitted. NTP typically uses UDP destination port 123. Use a strip chart to check whether the selected peer answers that probe and to sample the offset. <code>time-a.example.test</code> is a fictional hostname. <a href="#ms-tools">[3]</a></p>
+<pre><code>w32tm /stripchart /computer:time-a.example.test /dataonly /samples:10</code></pre>
+<p>Stripchart uses an ephemeral UDP source port, while the built-in Windows Time NTP client uses UDP 123 as its source port. Verify actual service synchronization with <code>w32tm /query /status</code> as well as the probe. When an approved correction is appropriate, use <code>w32tm /resync /rediscover</code>, recheck source and status, and compare a fresh event across the affected systems. Coordinate changes on production equipment because a clock correction can affect timestamp ordering and scheduled tasks.</p>
+<h2>Evidence and escalation</h2>
+<p>Capture the initial offset and time zone, source and status output before and after, the follow-up offset samples, and an example of a newly correlated event. Record the timestamp basis and observation window. If the approved upstream authority is unclear, name resolution or NTP fails, offsets keep growing or login failures persist, send the evidence to the responsible OT or domain team. Include the approved time source and a verification check in commissioning documentation.</p>
+<p>For endpoint configuration, continue with <a href="windows-time-domain-or-internal-ntp.html">Synchronizing a Windows HMI to an internal time source</a>.</p>
+<h2>References</h2>
+<ol class="sources"><li id="nist">Stouffer, K., et al. (2023). <a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final">Guide to Operational Technology (OT) Security, NIST SP 800-82 Rev. 3</a>. See § 6.2.12 and control SC-45.</li>
+<li id="ms-hierarchy">Microsoft (2025). <a href="https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/How-the-Windows-Time-Service-Works">How the Windows Time Service works</a>.</li>
+<li id="ms-tools">Microsoft (2025). <a href="https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/Windows-Time-Service-Tools-and-Settings">Windows Time service tools and settings</a>.</li></ol>
+</article></main>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verifying a PLC rung with a truth table | Industrial Automation Field Notes</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#17243b;font:1.05rem/1.66 system-ui,sans-serif}header{background:#10263b;color:white}header div,main{max-width:54rem;margin:auto;padding:1rem clamp(1rem,5vw,2.5rem)}header a{color:#fff;font-weight:700}main{background:white;margin:clamp(.5rem,3vw,2rem) auto;border:1px solid #cbd5e1;border-radius:.7rem;padding-bottom:2rem}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.12;margin:.25rem 0 1rem}h2{line-height:1.25;margin:2rem 0 .75rem}.kind{color:#21644f;font-weight:700}.lede{font-size:1.15rem;color:#374862}a{color:#075c54;text-underline-offset:.15em}a:focus-visible,input:focus-visible{outline:3px solid #0e7490;outline-offset:3px}fieldset,pre{border:1px solid #98adbe;border-radius:.5rem;padding:1rem;background:#f4f8fb}label{display:block;padding:.3rem 0}input{width:1.15rem;height:1.15rem;vertical-align:middle;accent-color:#12644f}pre,.table{overflow-x:auto}pre{font-size:.9rem}output{display:block;padding:.65rem;margin:.65rem 0 0;background:#e0ecef;color:#173550;font-weight:700}output[data-active=true]{background:#dcfce7;color:#14532d}table{border-collapse:collapse;width:100%}th,td{padding:.45rem .6rem;text-align:left;border-bottom:1px solid #cbd5e1}code{overflow-wrap:anywhere}caption{text-align:left;font-weight:700;margin-bottom:.4rem}.sources li{margin-bottom:.65rem}</style>
+</head>
+<body>
+<header><div><a href="https://industrialautomationfieldsnotes.com/">Industrial Automation Field Notes</a></div></header>
+<main><article>
+<p class="kind">PLC verification · Technical note · Version 1.0</p>
+<h1>Verifying a PLC rung with a truth table</h1>
+<p class="lede">An eight-case test matrix for a virtual indicator shows how to check that either request can turn it on and that one inhibit overrides both requests.</p>
+<h2>Define the requirement before drawing the rung</h2>
+<p>The virtual indicator shall be on when at least one request is active and the inhibit is clear. It shall be off for all other input combinations. All three inputs are Boolean and the output reflects the current inputs when the rung executes. This worked example uses synthetic tags and an internal lamp bit.</p>
+<pre aria-label="Two parallel request contacts, followed by a shared inhibit contact and lamp coil">       RequestA        Inhibit       Lamp
+|----+---[ ]---+---------[/]---------( )----|
+|    | RequestB|
+|    +---[ ]---+</pre>
+<p>Read the parallel request branches as OR and place the inhibit check in series after the branch merge. The equation is <code>(RequestA OR RequestB) AND NOT Inhibit</code>. See the vendor manual for branch placement and rung evaluation. <a href="#ref-branches">[1]</a></p>
+<h2>Derive and run the eight cases</h2>
+<p>Write the expected results from the requirement. On a training emulator, map the inputs and output to internal Boolean tags. Set each combination, let the routine execute, then log the output you observe alongside the expected value. Three independent Boolean inputs give eight possible combinations.</p>
+<div class="table"><table>
+<caption>Expected values for the synthetic rung</caption>
+<thead><tr><th scope="col">Case</th><th scope="col">Request A</th><th scope="col">Request B</th><th scope="col">Inhibit</th><th scope="col">Lamp</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">2</th><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">3</th><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><th scope="row">4</th><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">5</th><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><th scope="row">6</th><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">7</th><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><th scope="row">8</th><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+</tbody></table></div>
+<h2>What a mismatch can reveal</h2>
+<ul>
+<li><strong>Cases 3 and 5 both fail with the lamp off.</strong> Check whether the requests were placed in series, which would require both to be active.</li>
+<li><strong>Inhibit turns the lamp on in case 6 and off in case 5.</strong> Check whether XIC was used for <code>Inhibit</code> where XIO was intended.</li>
+<li><strong>Only one request bypasses inhibit.</strong> Compare cases 4 and 6. Check whether the inhibit was placed inside only one branch.</li>
+</ul>
+<p>Also run case 7 followed by 8 to observe the output turn off, and run case 7 followed by 1 to check that the output clears when both requests are withdrawn. Record the routine revision, input values, expected and observed output, and pass/fail result. The truth table covers the steady input combinations for this model. A deployed application also needs tests for its own timing, startup, I/O and other applicable requirements.</p>
+<h2>References and further reading</h2>
+<ol class="sources">
+<li id="ref-branches">Rockwell Automation. <a href="https://literature.rockwellautomation.com/idc/groups/literature/documents/pm/1756-pm008_-en-p.pdf#page=13"><cite>Logix 5000 Controllers Ladder Diagram Programming Manual</cite>, publication 1756-PM008, “Program ladder diagram.”</a> See the chapter’s series and parallel branch examples.</li>
+<li>International Electrotechnical Commission. <a href="https://webstore.iec.ch/en/publication/68533">IEC 61131-3:2025, <cite>Programmable controllers — Part 3: Programming languages</cite></a>, edition 4.0.</li>
+</ol>
+<p>New to contact and coil instructions? Start with <a href="plc-ladder-rung-basics.html">How to read a PLC ladder rung</a>.</p>
+</article></main>
+</body>
+</html>
